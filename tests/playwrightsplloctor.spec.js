@@ -9,7 +9,7 @@
         await page.getByLabel("Check me out if you Love IceCreams!").click();
         await page.getByLabel("Employed").click();
         await page.getByLabel("Gender").selectOption("Male");
-        await page.getByRole("button", {name: 'Submit'}).click();
+        await page.getByRole("button", {name: 'Submit'}).click(); 
         await page.getByText("Success! The Form has been submitted successfully!").isVisible();
 
 

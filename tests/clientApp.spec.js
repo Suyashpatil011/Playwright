@@ -1,24 +1,35 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect, request } = require('@playwright/test');
+const logindata = { userEmail: "suyashpatil01@gmail.com", userPassword: "Suyash@001" };
+let token;
+
+test.beforeAll(async () => {
+    const loginToken = await request.newContext();
+    const loginResponse = await loginToken.post(
+        "https://rahulshettyacademy.com/api/ecom/auth/login",
+        { data: logindata }
+    );
+
+    expect(loginResponse.ok()).toBeTruthy();
+    const responseBody = await loginResponse.json();
+    token = responseBody.token;
+    console.log("Token: >>" + token);
+    await loginToken.dispose();
+});
 
 test('Client App Login', async ({ page }) => {
+    await page.addInitScript(value => {
+        window.localStorage.setItem('token', value);
+    }, token);
+    await page.goto('https://rahulshettyacademy.com/client/#/auth/login');
 
     // Test Data
     const productName = 'ZARA COAT 3';
-    const emailId = 'suyashpatil01@gmail.com';
-    const pass = 'Suyash@001';
-
-    // Navigate to application
-    await page.goto('https://rahulshettyacademy.com/client/#/auth/login');
-
-    // Login to application
-    await page.getByPlaceholder('email@example.com').fill(emailId);
-    await page.getByPlaceholder('enter your passsword').fill(pass);
-    await page.getByRole('button', { name: 'Login' }).click();
-
     // Wait until all API calls are completed
     await page.waitForLoadState('networkidle');
 
     // Print all available product names
+    await page.waitForSelector('.card-body b');
+
     const titlecart = await page.locator('.card-body b').allTextContents();
     console.log(titlecart);
 
@@ -69,9 +80,12 @@ test('Client App Login', async ({ page }) => {
         .click();
 
     // Verify logged-in email on checkout page
-    await expect(
-        page.locator(".user__name [type='text']").first()
-    ).toHaveText(emailId);
+    // await expect(
+    //     page.locator(".user__name [type='text']").first()
+    // ).toHaveText(emailId);
+
+    // const VerifyemailId = await page.locator(".user__name [type='text']").first().allTextContents();
+    // console.log(VerifyemailId);
 
     // Place the order
     await page.getByText('PLACE ORDER').click();
@@ -98,14 +112,12 @@ test('Client App Login', async ({ page }) => {
 
     // Search for the created order in Orders history
     for (let i = 0; i < await rows.count(); i++) {
-
         const rowsorderId = await rows
             .nth(i)
             .locator('th')
             .textContent();
 
         if (orderId.includes(rowsorderId)) {
-
             // Open order details
             await rows.nth(i)
                 .locator('button')

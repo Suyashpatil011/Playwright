@@ -1,4 +1,5 @@
-const{test, expect} = require("@playwright/test")
+
+const{test, expect} = require("@playwright/test");
 
     
 test('open browser', async ({page}) => {
@@ -28,7 +29,7 @@ test('open browser', async ({page}) => {
     console.log("All mobile is :" + await cartTitle.allTextContents());
 });
 
-test.only("UI Element" , async({page})=>{
+test("UI Element" , async({page})=>{
    
     const userName = page.locator('#username');
     const passWord = page.locator('#password');
