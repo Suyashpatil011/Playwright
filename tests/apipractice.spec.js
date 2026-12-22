@@ -1,91 +1,57 @@
 const { test, expect, request } = require('@playwright/test');
-const logindata = { userEmail: "suyashpatil01@gmail.com", userPassword: "Suyash@001" };
+const logindata = { 
+    userEmail: "suyashpatil01@gmail.com", 
+    userPassword: "Suyash@001"};
+const orderPayload = {
+    orders: 
+    [{ country: "India", 
+    productOrderedId: "6960eae1c941646b7a8b3ed3" }]
+};
+const expectedProductName = 'ADIDAS ORIGINAL';
 let token;
+let orderId;
 
 test.beforeAll(async () => {
-    const loginToken = await request.newContext();
-    const loginResponse = await loginToken.post(
-        "https://rahulshettyacademy.com/api/ecom/auth/login",
-        { data: logindata }
-    );
+    const apiContext = await request.newContext();
+    try {
+        const loginResponse = await apiContext.post(
+            "https://rahulshettyacademy.com/api/ecom/auth/login",
+            { data: logindata }
+        );
+        expect(loginResponse.ok()).toBeTruthy();
 
-    expect(loginResponse.ok()).toBeTruthy();
-    const responseBody = await loginResponse.json();
-    token = responseBody.token;
-    console.log("Token: >>" + token);
-    await loginToken.dispose();
+        const loginResponseJson = await loginResponse.json();
+        token = loginResponseJson.token;
+        expect(token).toBeTruthy();
+
+        const orderResponse = await apiContext.post(
+            "https://rahulshettyacademy.com/api/ecom/order/create-order",
+            {
+                data: orderPayload,
+                headers: {
+                    Authorization: token,
+                    "content-type": "application/json"
+                }
+            }
+        );
+        expect(orderResponse.ok()).toBeTruthy();
+
+        const orderResponseJson = await orderResponse.json();
+        orderId = orderResponseJson.orders[0];
+        expect(orderId).toBeTruthy();
+    } finally {
+        await apiContext.dispose();
+    }
 });
 
-test('Client App Login', async ({ page }) => {
+test('Client App shows the API-created order', async ({ page }) => {
     await page.addInitScript(value => {
         window.localStorage.setItem('token', value);
     }, token);
     await page.goto('https://rahulshettyacademy.com/client/#/auth/login');
 
-    // Test Data
-    const productName = 'ZARA COAT 3';
-    // Wait until all API calls are completed
-    await page.waitForLoadState('networkidle');
-
-    // Print all available product names
-    await page.waitForSelector('.card-body b');
-
-    const titlecart = await page.locator('.card-body b').allTextContents();
-    console.log(titlecart);
-
-    // Add the required product to cart
-    await page.locator('.card-body')
-        .filter({ hasText: productName })
-        .getByRole('button', { name: 'Add To Cart' })
-        .click();
-
-    // Navigate to Cart page
-    await page.getByRole('listitem')
-        .getByRole('button', { name: 'cart' })
-        .click();
-
-    // Wait for cart items to load
-    await page.locator('div li').first().waitFor();
-
-    // Verify selected product is present in cart
-    await expect(page.getByText(productName)).toBeVisible();
-
-    // Proceed to checkout
-    await page.getByRole('button', { name: 'checkout' }).click();
-
-    // ====================================================
-    // Dynamic Country Selection (Recommended Approach)
-    // ====================================================
-
-    // ====================================================
-    // Static Approach (Not Recommended)
-    // Depends on dropdown position and may fail if order changes
-    // ====================================================
-
-    await page.getByPlaceholder('Select Country')
-        .pressSequentially('Ind');
-
-    await page.getByRole('button', { name: 'India' }).nth(1)
-        .click();
-
-    // Verify logged-in email on checkout page
-    // Place the order
-    await page.getByText('PLACE ORDER').click();
-
-    // Verify successful order placement
-    await expect(
-        page.getByText('Thankyou for the order.')
-    ).toBeVisible();
-
-    // Capture Order ID
-    const orderId = await page.locator(
-        '.em-spacer-1 .ng-star-inserted'
-    ).textContent();
-
-    console.log('Order ID => ' + orderId);
-
     // Navigate to Orders page
-    await page.locator("label[routerlink*='myorders']").click();
+    await page.locator("button[routerlink*='myorders']").click();
 
     // Wait for orders table to load
     await page.locator('tbody').waitFor();
@@ -118,4 +84,8 @@ test('Client App Login', async ({ page }) => {
     // Verify both Order IDs match
     expect(orderId.includes(orderIdDetails))
         .toBeTruthy();
+
+    const productName = page.getByText(expectedProductName, { exact: true });
+    await expect(productName).toBeVisible();
+    console.log('Product added => ' + await productName.innerText());
 });
