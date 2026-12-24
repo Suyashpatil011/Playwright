@@ -24,4 +24,5 @@ console.log("Domain username is => " + domain)
 //navigate parent window and entered the to input box
 await userName.fill(domain);
 console.log( "Entered value of user name is => " + await userName.inputValue())
+await page.bringToFront();
 })

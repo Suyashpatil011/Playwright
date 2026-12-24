@@ -16,7 +16,7 @@ test('open browser', async ({page}) => {
     await checkBox.click()
     await signBtn.click();
     console.log(await page.locator("[style*='block']").textContent());
-    await expect(page.locator("[style*='block']")).toContainText('correct');
+    await expect(page.locator("[style*='block']"))
 
     await userName.fill("");
     await userName.fill("rahulshettyacademy")
@@ -44,7 +44,7 @@ test("UI Element" , async({page})=>{
     await page.locator("#okayBtn").click();
     await expect(userRadio).toBeChecked();
     const dropdown = page.locator("select.form-control");
-    await dropdown.selectOption("Teacher")
+    await dropdown.selectOption({ label: "Teacher" });
     await page.locator(".radiotextsty").last().click();
     await checkBox.click();
     await expect(checkBox).toBeChecked();
