@@ -2,8 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests',
-
-  timeout: 40 * 1000,
+   timeout: 40 * 1000,
+    workers: 2,
+    fullyParallel: true,
 
   expect: {
     timeout: 60000,
@@ -16,6 +17,7 @@ export default defineConfig({
     headless: false,
     screenshot: 'on',
     trace: 'on',
+   
   },
     launchOptions: {
             args: ['--start-maximized']
