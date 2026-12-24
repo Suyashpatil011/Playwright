@@ -45,7 +45,9 @@ test('Client App Login', async ({ page }) => {
         .click();
 
     // Wait for cart items to load
-    await page.locator('div li').first().waitFor();
+    await expect(
+    page.locator('.cartSection h3').filter({ hasText: productName })
+        ).toBeVisible();
 
     // Verify selected product is present in cart
     await expect(page.getByText(productName)).toBeVisible();
