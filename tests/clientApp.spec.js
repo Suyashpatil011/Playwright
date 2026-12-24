@@ -34,23 +34,29 @@ test('Client App Login', async ({ page }) => {
     console.log(titlecart);
 
     // Add the required product to cart
-    await page.locator('.card-body')
-        .filter({ hasText: productName })
-        .getByRole('button', { name: 'Add To Cart' })
-        .click();
+    // Select product
+    const product = page.locator('.card-body')
+        .filter({ hasText: productName });
 
-    // Navigate to Cart page
+    // Add product to cart
+    await product.getByRole('button', { name: 'Add To Cart' }).click();
+
+    // Verify cart count updated
+    await expect(page.locator('#toast-container')).toBeVisible();
+
+    // Navigate to cart
     await page.getByRole('listitem')
         .getByRole('button', { name: 'cart' })
         .click();
 
-    // Wait for cart items to load
-    await expect(
-    page.locator('.cartSection h3').filter({ hasText: productName })
-        ).toBeVisible();
+    // Verify cart page
+    await expect(page).toHaveURL(/cart/);
 
-    // Verify selected product is present in cart
-    await expect(page.getByText(productName)).toBeVisible();
+    // Verify product
+    await expect(
+        page.locator('.cartSection h3')
+            .filter({ hasText: productName })
+    ).toBeVisible();
 
     // Proceed to checkout
     await page.getByRole('button', { name: 'checkout' }).click();
