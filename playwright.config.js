@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { truncate } from 'node:fs';
 
 export default defineConfig({
   testDir: './tests',
@@ -14,7 +15,7 @@ export default defineConfig({
 
   use: {
     browserName: 'chromium',
-    headless: false,
+    headless: !!process.env.CI,
     screenshot: 'on',
     trace: 'on',
    
