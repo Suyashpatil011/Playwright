@@ -52,9 +52,9 @@ pipeline {
             steps {
                 script {
                     if (isUnix()) {
-                        sh 'rm -rf allure-results allure-report allure-report.zip'
+                        sh 'rm -rf allure-results allure-report allure-pdf-report allure-report.zip'
                     } else {
-                        bat 'powershell -NoProfile -Command "if (Test-Path allure-results) { Remove-Item -Recurse -Force allure-results }; if (Test-Path allure-report) { Remove-Item -Recurse -Force allure-report }; if (Test-Path allure-report.zip) { Remove-Item -Force allure-report.zip }"'
+                        bat 'powershell -NoProfile -Command "if (Test-Path allure-results) { Remove-Item -Recurse -Force allure-results }; if (Test-Path allure-report) { Remove-Item -Recurse -Force allure-report }; if (Test-Path allure-pdf-report) { Remove-Item -Recurse -Force allure-pdf-report }; if (Test-Path allure-report.zip) { Remove-Item -Force allure-report.zip }"'
                     }
                 }
             }
@@ -76,33 +76,38 @@ pipeline {
     post {
         always {
             script {
+                def hasInteractiveReport = false
                 if (fileExists('allure-results')) {
                     if (isUnix()) {
-                        sh 'npx allure generate allure-results --clean --single-file --output allure-report'
-                        sh 'node scripts/create-allure-pdf.js'
+                        sh 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
+                        sh 'node scripts/create-allure-pdf.js allure-pdf-report/index.html allure-pdf-report/allure-overview.pdf'
                     } else {
-                        bat 'npx allure generate allure-results --clean --single-file --output allure-report'
-                        bat 'node scripts/create-allure-pdf.js'
+                        bat 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
+                        bat 'node scripts/create-allure-pdf.js allure-pdf-report/index.html allure-pdf-report/allure-overview.pdf'
                     }
+                    allure includeProperties: false,
+                           jdk: '',
+                           results: [[path: 'allure-results']]
+                    hasInteractiveReport = true
                 }
 
                 if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
-                    def hasReport = fileExists('allure-report/allure-overview.pdf')
+                    def hasPdf = fileExists('allure-pdf-report/allure-overview.pdf')
                     emailext(
                         to: env.EMAIL_TO,
                         subject: 'Playwright Testing',
                         body: """<p>Playwright finished with status: <b>${currentBuild.currentResult}</b>.</p>
-                                 <p>${hasReport ? 'The attached PDF shows the Allure overview and test status counts.' : 'The Allure PDF was not generated for this run.'}</p>
-                                 <p>The full interactive Allure report is archived with this build: <a href="${env.BUILD_URL}">Open Jenkins build</a>.</p>""",
+                                 <p>${hasPdf ? 'The attached PDF shows the Allure overview and test status counts.' : 'The Allure PDF was not generated for this run.'}</p>
+                                 <p>${hasInteractiveReport ? "<a href='${env.BUILD_URL}allure/'>Open the interactive Allure report</a> to browse test results and details." : 'The interactive Allure report was not published for this run.'}</p>""",
                         mimeType: 'text/html',
-                        attachmentsPattern: hasReport ? 'allure-report/allure-overview.pdf' : ''
+                        attachmentsPattern: hasPdf ? 'allure-pdf-report/allure-overview.pdf' : ''
                     )
                 } else {
                     echo 'EMAIL_TO is empty; email was not sent.'
                 }
             }
 
-            archiveArtifacts artifacts: 'playwright-report/**, allure-results/**, allure-report/**, test-results/**', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'playwright-report/**, allure-results/**, allure-report/**, allure-pdf-report/**, test-results/**', allowEmptyArchive: true
         }
     }
 }
