@@ -22,7 +22,7 @@ export default defineConfig({
     browserName: 'chromium',
     headless: !!process.env.CI,
     screenshot: 'only-on-failure',
-    trace: 'on',
+    trace: 'retain-on-failure',
     viewport: { width: 1440, height: 900 }
   },
     launchOptions: {
