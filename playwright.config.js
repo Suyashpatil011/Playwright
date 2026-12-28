@@ -3,6 +3,8 @@ import { truncate } from 'node:fs';
 
 export default defineConfig({
   testDir: './tests',
+  globalSetup: './tests/utils/terminalProductSetup.js',
+  forbidOnly: !!process.env.CI,
    timeout: 40 * 1000,
     workers: 2,
     fullyParallel: true,
@@ -16,9 +18,9 @@ export default defineConfig({
   use: {
     browserName: 'chromium',
     headless: !!process.env.CI,
-    screenshot: 'on',
+    screenshot: 'only-on-failure',
     trace: 'on',
-   
+    viewport: { width: 1440, height: 900 }
   },
     launchOptions: {
             args: ['--start-maximized']

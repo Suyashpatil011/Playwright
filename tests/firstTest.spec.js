@@ -29,7 +29,7 @@ test('open browser', async ({page}) => {
     console.log("All mobile is :" + await cartTitle.allTextContents());
 });
 
-test("UI Element" , async({page})=>{
+test("@Webst UI Element" , async({page})=>{
    
     const userName = page.locator('#username');
     const passWord = page.locator('#password');

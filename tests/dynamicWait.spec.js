@@ -1,6 +1,6 @@
 const{test} = require("@playwright/test")
 
-test("Registration the New User ", async ({page}) => {
+test("@Webst Registration the New User ", async ({page}) => {
 
     const userName = page.getByPlaceholder("email@example.com");
     const passWord = page.getByRole('textbox',{name:'enter your passsword'});

@@ -3,7 +3,11 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "terminal-product": "playwright test tests/TerminalData.spec.js",
+    "Group-Test" : "npx playwright test --grep @Webst --workers=2 ",
+    "test": "npx playwright test"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
