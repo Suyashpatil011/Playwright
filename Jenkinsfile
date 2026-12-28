@@ -16,7 +16,7 @@ pipeline {
         )
         string(
             name: 'EMAIL_TO',
-            defaultValue: '',
+            defaultValue: 'suyashpatil01@gmail.com',
             description: 'Email address that should receive the Allure report ZIP'
         )
     }
