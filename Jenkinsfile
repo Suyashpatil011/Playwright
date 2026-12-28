@@ -14,33 +14,19 @@ pipeline {
             ],
             description: 'Product selected by TerminalData.spec.js'
         )
-        string(
-            name: 'EMAIL_TO',
-            defaultValue: 'suyashpatil01@gmail.com',
-            description: 'Email address that should receive the Allure report ZIP'
-        )
     }
 
     environment {
         CI = 'true'
         PRODUCT_NAME = "${params.PRODUCT_NAME}"
         PLAYWRIGHT_HTML_OPEN = 'never'
+        EMAIL_TO = 'suyashpatil01@gmail.com'
     }
 
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
-            }
-        }
-
-        stage('Validate email recipient') {
-            steps {
-                script {
-                    if (params.EMAIL_TO == null || params.EMAIL_TO.trim().isEmpty()) {
-                        error('Enter EMAIL_TO with Build with Parameters to receive the Allure report.')
-                    }
-                }
             }
         }
 
@@ -68,7 +54,7 @@ pipeline {
                     if (isUnix()) {
                         sh 'rm -rf allure-results allure-report allure-report.zip'
                     } else {
-                        bat 'powershell -NoProfile -Command "Remove-Item -LiteralPath allure-results,allure-report,allure-report.zip -Recurse -Force -ErrorAction SilentlyContinue"'
+                        bat 'powershell -NoProfile -Command "if (Test-Path allure-results) { Remove-Item -Recurse -Force allure-results }; if (Test-Path allure-report) { Remove-Item -Recurse -Force allure-report }; if (Test-Path allure-report.zip) { Remove-Item -Force allure-report.zip }"'
                     }
                 }
             }
