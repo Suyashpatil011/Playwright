@@ -23,7 +23,7 @@ async function createPdf() {
         await page.waitForFunction(
             () => {
                 const text = document.body?.innerText || '';
-                return text.includes('Overview') && text.includes('Passed');
+                return text.includes('Overview') && text.includes('test case');
             },
             null,
             { timeout: 30000 }
