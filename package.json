@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "terminal-product": "playwright test tests/TerminalData.spec.js",
-    "Group-Test" : "npx playwright test --grep @Webst --workers=2 ",
+    "Group-Test": "npx playwright test --grep @Webst --workers=2 ",
     "test": "npx playwright test"
   },
   "keywords": [],
@@ -14,6 +14,8 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.62.1",
-    "@types/node": "^26.1.2"
+    "@types/node": "^26.1.2",
+    "allure-commandline": "^2.46.2",
+    "allure-playwright": "^3.17.0"
   }
 }

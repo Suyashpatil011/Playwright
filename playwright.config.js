@@ -13,7 +13,10 @@ export default defineConfig({
     timeout: 60000,
   },
 
-  reporter: 'html',
+  reporter: [
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+    ['allure-playwright']
+  ],
 
   use: {
     browserName: 'chromium',
