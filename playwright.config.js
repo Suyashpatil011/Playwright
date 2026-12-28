@@ -15,8 +15,7 @@ export default defineConfig({
 
   reporter: [
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['allure-playwright'],
-    ['junit', { outputFile: 'test-results/junit.xml' }]
+    ['allure-playwright']
   ],
 
   use: {
