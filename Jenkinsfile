@@ -85,10 +85,17 @@ pipeline {
                         bat 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
                         bat 'node scripts/create-allure-pdf.js allure-pdf-report/index.html allure-pdf-report/allure-overview.pdf'
                     }
-                    allure includeProperties: false,
-                           jdk: '',
-                           results: [[path: 'allure-results']]
-                    hasInteractiveReport = true
+                    catchError(
+                        buildResult: 'UNSTABLE',
+                        stageResult: 'UNSTABLE',
+                        catchInterruptions: false,
+                        message: 'Allure report publishing failed. Install the Allure Jenkins plugin and configure an Allure 2 tool.'
+                    ) {
+                        allure includeProperties: false,
+                               jdk: '',
+                               results: [[path: 'allure-results']]
+                        hasInteractiveReport = true
+                    }
                 }
 
                 if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
