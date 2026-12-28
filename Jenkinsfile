@@ -53,8 +53,9 @@ pipeline {
                 script {
                     if (isUnix()) {
                         sh 'rm -rf allure-results allure-report allure-report.zip'
+                        sh 'rm -f test-results/junit.xml test-results/playwright-summary.txt'
                     } else {
-                        bat 'powershell -NoProfile -Command "if (Test-Path allure-results) { Remove-Item -Recurse -Force allure-results }; if (Test-Path allure-report) { Remove-Item -Recurse -Force allure-report }; if (Test-Path allure-report.zip) { Remove-Item -Force allure-report.zip }"'
+                        bat 'powershell -NoProfile -Command "if (Test-Path allure-results) { Remove-Item -Recurse -Force allure-results }; if (Test-Path allure-report) { Remove-Item -Recurse -Force allure-report }; if (Test-Path allure-report.zip) { Remove-Item -Force allure-report.zip }; if (Test-Path test-results/junit.xml) { Remove-Item -Force test-results/junit.xml }; if (Test-Path test-results/playwright-summary.txt) { Remove-Item -Force test-results/playwright-summary.txt }"'
                     }
                 }
             }
@@ -79,29 +80,36 @@ pipeline {
                 if (fileExists('allure-results')) {
                     if (isUnix()) {
                         sh 'npx allure generate allure-results --clean --output allure-report'
-                        sh 'zip -r -q allure-report.zip allure-report'
                     } else {
                         bat 'npx allure generate allure-results --clean --output allure-report'
-                        bat 'powershell -NoProfile -Command "Compress-Archive -Path allure-report\\* -DestinationPath allure-report.zip -Force"'
+                    }
+                }
+
+                if (fileExists('test-results/junit.xml')) {
+                    if (isUnix()) {
+                        sh 'node scripts/create-playwright-summary.js'
+                    } else {
+                        bat 'node scripts/create-playwright-summary.js'
                     }
                 }
 
                 if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
+                    def hasSummary = fileExists('test-results/playwright-summary.txt')
                     emailext(
                         to: env.EMAIL_TO,
-                        subject: "Playwright ${currentBuild.currentResult}: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                        subject: 'Playwright Testing',
                         body: """<p>Playwright finished with status: <b>${currentBuild.currentResult}</b>.</p>
-                                 <p>Allure report ZIP is attached when test results were generated.</p>
-                                 <p><a href="${env.BUILD_URL}">Open Jenkins build</a></p>""",
+                                 <p>${hasSummary ? 'The attached text report shows total, passed, failed, and skipped test cases.' : 'The test summary was not generated for this run.'}</p>
+                                 <p>The full Allure report is archived with this build: <a href="${env.BUILD_URL}">Open Jenkins build</a>.</p>""",
                         mimeType: 'text/html',
-                        attachmentsPattern: 'allure-report.zip'
+                        attachmentsPattern: hasSummary ? 'test-results/playwright-summary.txt' : ''
                     )
                 } else {
-                    echo 'EMAIL_TO is empty; email was not sent. Enter a recipient in Build with Parameters.'
+                    echo 'EMAIL_TO is empty; email was not sent.'
                 }
             }
 
-            archiveArtifacts artifacts: 'playwright-report/**, allure-results/**, allure-report/**, allure-report.zip, test-results/**', allowEmptyArchive: true
+            archiveArtifacts artifacts: 'playwright-report/**, allure-results/**, allure-report/**, test-results/**', allowEmptyArchive: true
         }
     }
 }
