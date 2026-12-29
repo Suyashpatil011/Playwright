@@ -15,7 +15,7 @@ export default defineConfig({
 
   reporter: [
     ['html', { outputFolder: 'playwright-report', open: 'never' }],
-    ['allure-playwright']
+    ['allure-playwright', { detail: false, reportMatchers: true }]
   ],
 
   use: {

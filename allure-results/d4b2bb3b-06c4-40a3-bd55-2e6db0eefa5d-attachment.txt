@@ -1,0 +1,12 @@
+[
+  'ADIDAS ORIGINAL',
+  'ZARA COAT 3',
+  'iphone 13 pro',
+  'Practice T-Shirt',
+  'Practice T-Shirt',
+  'Practice T-Shirt',
+  'Iphone',
+  'API ORDER FIXTURE'
+]
+ Thankyou for the order. 
+Order ID: 6b33e8eee8731b3270014628

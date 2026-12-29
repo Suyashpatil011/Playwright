@@ -8,7 +8,7 @@ const { test: fixtureData } = require('./utils/TestDataFixture.js');
 test.describe.configure({ mode: 'parallel' });
 
 for (const data of testData) {
-   test(`Webst Client App login ${data.username}`, async ({ page }) => {
+   test(`Webst Client App login - ${data.productName}`, async ({ page }) => {
 
 
       // Get the login page object and authenticate with the test account.

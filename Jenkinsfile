@@ -168,6 +168,10 @@ pipeline {
                             <p>Playwright finished with status:
                             <b>${currentBuild.currentResult}</b>.</p>
 
+                            <p>${hasHtml ?
+                            'The attached HTML file is the interactive Allure report. Download it and open it in a browser.' :
+                            'The Allure HTML report was not generated for this run.'}</p>
+
                             <p>${hasPdf ?
                             'The attached PDF shows the Allure overview and test status counts.' :
                             'The Allure PDF was not generated for this run.'}</p>
@@ -175,8 +179,10 @@ pipeline {
                             <p>${interactiveReportLink}</p>
                         """,
                         mimeType: 'text/html',
-                        attachmentsPattern: hasPdf ?
-                            'allure-pdf-report/allure-overview.pdf' : ''
+                        attachmentsPattern: hasHtml && hasPdf ?
+                            'allure-pdf-report/index.html,allure-pdf-report/allure-overview.pdf' :
+                            hasHtml ? 'allure-pdf-report/index.html' :
+                            hasPdf ? 'allure-pdf-report/allure-overview.pdf' : ''
                     )
                 } else {
                     echo 'EMAIL_TO is empty; email was not sent.'
