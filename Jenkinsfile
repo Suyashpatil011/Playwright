@@ -4,6 +4,7 @@ pipeline {
     environment {
         CI = 'true'
         PLAYWRIGHT_HTML_OPEN = 'never'
+        REPORT_EMAIL_TO = 'suyashpatil01@gmail.com'
     }
 
     stages {
