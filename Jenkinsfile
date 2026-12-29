@@ -150,15 +150,6 @@ pipeline {
 
                 if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
                     def hasPdf = fileExists('allure-pdf-report/allure-overview.pdf')
-                    def hasHtml = fileExists('allure-pdf-report/index.html')
-                    def attachments = []
-
-                    if (hasPdf) {
-                        attachments << 'allure-pdf-report/allure-overview.pdf'
-                    }
-                    if (hasHtml) {
-                        attachments << 'allure-pdf-report/index.html'
-                    }
 
                     emailext(
                         to: env.EMAIL_TO,
@@ -171,16 +162,13 @@ pipeline {
                             'The attached PDF shows the Allure overview and test status counts.' :
                             'The Allure PDF was not generated for this run.'}</p>
 
-                            <p>${hasHtml ?
-                            'The interactive Allure HTML report is attached as index.html. Download it and open it in a browser.' :
-                            'The interactive Allure HTML report was not generated for this run.'}</p>
-
                             <p>${hasInteractiveReport ?
                             "<a href='${env.BUILD_URL}allure/'>Open the interactive Allure report</a> to browse test results and details." :
                             'The interactive Allure report was not published for this run.'}</p>
                         """,
                         mimeType: 'text/html',
-                        attachmentsPattern: attachments.join(',')
+                        attachmentsPattern: hasPdf ?
+                            'allure-pdf-report/allure-overview.pdf' : ''
                     )
                 } else {
                     echo 'EMAIL_TO is empty; email was not sent.'
