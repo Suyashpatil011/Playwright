@@ -1,36 +1,8 @@
 pipeline {
     agent any
 
-    parameters {
-        choice(
-            name: 'PRODUCT_NAME',
-            choices: [
-                'NONE',
-                'ADIDAS ORIGINAL',
-                'ZARA COAT 3',
-                'iphone 13 pro',
-                'Practice T-Shirt',
-                'Iphone',
-                'API ORDER FIXTURE'
-            ],
-            description: 'Select a product'
-        )
-
-        choice(
-            name: 'TEST_SUITE',
-            choices: [
-                'NONE',
-                'ALL',
-                'TerminalData.spec.js',
-                'Group-Test'
-            ],
-            description: 'Select a test suite'
-        )
-    }
-
     environment {
         CI = 'true'
-        PRODUCT_NAME = "${params.PRODUCT_NAME}"
         PLAYWRIGHT_HTML_OPEN = 'never'
         EMAIL_TO = 'suyashpatil01@gmail.com'
     }
@@ -39,10 +11,29 @@ pipeline {
         stage('Validate Parameters') {
             steps {
                 script {
-                    if (params.PRODUCT_NAME == 'NONE' &&
-                        params.TEST_SUITE == 'NONE') {
+                    def runType = params.RUN_TYPE?.toString()?.trim()
+                    def runSelection = params.RUN_SELECTION?.toString()?.trim()
+                    def productName = params.PRODUCT_NAME?.toString()?.trim()
+                    def testSuite = params.TEST_SUITE?.toString()?.trim()
 
-                        error('Please select at least one parameter!')
+                    if (runType) {
+                        if (!(runType in ['Product', 'Test Suite'])) {
+                            error("Unsupported RUN_TYPE: ${runType}")
+                        }
+                        if (!runSelection || runSelection == 'NONE') {
+                            error('Please select a RUN_SELECTION!')
+                        }
+                        if (runType == 'Product') {
+                            env.PRODUCT_NAME = runSelection
+                        }
+                    } else {
+                        if ((!productName || productName == 'NONE') &&
+                            (!testSuite || testSuite == 'NONE')) {
+                            error('Please select a product or test suite!')
+                        }
+                        if (productName && productName != 'NONE') {
+                            env.PRODUCT_NAME = productName
+                        }
                     }
                 }
             }
@@ -88,18 +79,33 @@ pipeline {
             steps {
                 script {
                     def command = ''
+                    def runType = params.RUN_TYPE?.toString()?.trim()
+                    def runSelection = params.RUN_SELECTION?.toString()?.trim()
+                    def productName = params.PRODUCT_NAME?.toString()?.trim()
+                    def testSuite = params.TEST_SUITE?.toString()?.trim()
 
-                    if (params.TEST_SUITE == 'ALL') {
+                    if (runType == 'Product') {
+                        command = 'npx playwright test tests/TerminalData.spec.js'
+                    } else if (runType == 'Test Suite') {
+                        if (runSelection == 'ALL') {
+                            command = 'npx playwright test'
+                        } else if (runSelection == 'TerminalData.spec.js') {
+                            command = 'npx playwright test tests/TerminalData.spec.js'
+                        } else if (runSelection == 'Group-Test') {
+                            command = 'npm run Group-Test'
+                        }
+                    } else if (testSuite == 'ALL') {
                         command = 'npx playwright test'
-                    }
-                    else if (params.TEST_SUITE == 'TerminalData.spec.js') {
+                    } else if (testSuite == 'TerminalData.spec.js') {
                         command = 'npx playwright test tests/TerminalData.spec.js'
-                    }
-                    else if (params.TEST_SUITE == 'Group-Test') {
+                    } else if (testSuite == 'Group-Test') {
                         command = 'npm run Group-Test'
-                    }
-                    else if (params.PRODUCT_NAME != 'NONE') {
+                    } else if (productName && productName != 'NONE') {
                         command = 'npx playwright test tests/TerminalData.spec.js'
+                    }
+
+                    if (!command) {
+                        error("Unsupported selection: ${runSelection ?: testSuite}")
                     }
 
                     echo "Running: ${command}"
