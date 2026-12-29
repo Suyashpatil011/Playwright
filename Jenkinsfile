@@ -128,10 +128,8 @@ pipeline {
                 if (fileExists('allure-results')) {
                     if (isUnix()) {
                         sh 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
-                        sh 'node scripts/create-allure-pdf.js allure-pdf-report/index.html allure-pdf-report/allure-overview.pdf'
                     } else {
                         bat 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
-                        bat 'node scripts/create-allure-pdf.js allure-pdf-report/index.html allure-pdf-report/allure-overview.pdf'
                     }
 
                     catchError(
@@ -149,14 +147,13 @@ pipeline {
                 }
 
                 if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
-                    def hasPdf = fileExists('allure-pdf-report/allure-overview.pdf')
                     def hasHtml = fileExists('allure-pdf-report/index.html')
                     def interactiveReportLink = ''
 
                     if (hasInteractiveReport) {
-                        interactiveReportLink = "<a href='${env.BUILD_URL}allure/'>Open the interactive Allure report</a> to browse test results and details."
+                        interactiveReportLink = "<a href='${env.BUILD_URL}allure/'>Open the interactive Allure report in your browser</a> to use its menus and browse test details."
                     } else if (hasHtml) {
-                        interactiveReportLink = "<a href='${env.BUILD_URL}artifact/allure-pdf-report/index.html'>Open the interactive Allure report</a> to browse test results and details."
+                        interactiveReportLink = "<a href='${env.BUILD_URL}artifact/allure-pdf-report/index.html'>Open the interactive Allure report in your browser</a> to use its menus and browse test details."
                     } else {
                         interactiveReportLink = 'The interactive Allure report was not generated for this run.'
                     }
@@ -169,20 +166,13 @@ pipeline {
                             <b>${currentBuild.currentResult}</b>.</p>
 
                             <p>${hasHtml ?
-                            'The attached HTML file is the interactive Allure report. Download it and open it in a browser.' :
+                            'The attached index.html is the interactive Allure report. Download it and open it in a browser; email previews and PDF files do not support the interactive menus.' :
                             'The Allure HTML report was not generated for this run.'}</p>
-
-                            <p>${hasPdf ?
-                            'The attached PDF shows the Allure overview and test status counts.' :
-                            'The Allure PDF was not generated for this run.'}</p>
 
                             <p>${interactiveReportLink}</p>
                         """,
                         mimeType: 'text/html',
-                        attachmentsPattern: hasHtml && hasPdf ?
-                            'allure-pdf-report/index.html,allure-pdf-report/allure-overview.pdf' :
-                            hasHtml ? 'allure-pdf-report/index.html' :
-                            hasPdf ? 'allure-pdf-report/allure-overview.pdf' : ''
+                        attachmentsPattern: hasHtml ? 'allure-pdf-report/index.html' : ''
                     )
                 } else {
                     echo 'EMAIL_TO is empty; email was not sent.'
