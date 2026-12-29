@@ -4,7 +4,6 @@ pipeline {
     environment {
         CI = 'true'
         PLAYWRIGHT_HTML_OPEN = 'never'
-        EMAIL_TO = 'suyashpatil01@gmail.com'
     }
 
     stages {
@@ -123,13 +122,13 @@ pipeline {
     post {
         always {
             script {
-                def hasInteractiveReport = false
-
                 if (fileExists('allure-results')) {
                     if (isUnix()) {
                         sh 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
+                        sh 'jar cf allure-report.zip -C allure-pdf-report index.html'
                     } else {
                         bat 'npx allure generate allure-results --clean --single-file --output allure-pdf-report'
+                        bat 'jar cf allure-report.zip -C allure-pdf-report index.html'
                     }
 
                     catchError(
@@ -141,46 +140,38 @@ pipeline {
                         allure includeProperties: false,
                                jdk: '',
                                results: [[path: 'allure-results']]
-
-                        hasInteractiveReport = true
                     }
                 }
 
-                if (env.EMAIL_TO != null && !env.EMAIL_TO.trim().isEmpty()) {
-                    def hasHtml = fileExists('allure-pdf-report/index.html')
-                    def interactiveReportLink = ''
+                def reportRecipient = params.REPORT_EMAIL_TO?.toString()?.trim()
+                if (!reportRecipient) {
+                    reportRecipient = env.REPORT_EMAIL_TO?.toString()?.trim()
+                }
 
-                    if (hasInteractiveReport) {
-                        interactiveReportLink = "<a href='${env.BUILD_URL}allure/'>Open the interactive Allure report in your browser</a> to use its menus and browse test details."
-                    } else if (hasHtml) {
-                        interactiveReportLink = "<a href='${env.BUILD_URL}artifact/allure-pdf-report/index.html'>Open the interactive Allure report in your browser</a> to use its menus and browse test details."
-                    } else {
-                        interactiveReportLink = 'The interactive Allure report was not generated for this run.'
-                    }
+                if (reportRecipient) {
+                    def hasReportZip = fileExists('allure-report.zip')
 
                     emailext(
-                        to: env.EMAIL_TO,
+                        to: reportRecipient,
                         subject: 'Playwright Testing',
                         body: """
                             <p>Playwright finished with status:
                             <b>${currentBuild.currentResult}</b>.</p>
 
-                            <p>${hasHtml ?
-                            'The attached index.html is the interactive Allure report. Download it and open it in a browser; email previews and PDF files do not support the interactive menus.' :
-                            'The Allure HTML report was not generated for this run.'}</p>
-
-                            <p>${interactiveReportLink}</p>
+                            <p>${hasReportZip ?
+                            'The attached ZIP contains the interactive Allure report. Download and extract it, then open index.html in Chrome or Edge to use the report menus. Email previews do not run the report scripts.' :
+                            'The interactive Allure report ZIP was not generated for this run.'}</p>
                         """,
                         mimeType: 'text/html',
-                        attachmentsPattern: hasHtml ? 'allure-pdf-report/index.html' : ''
+                        attachmentsPattern: hasReportZip ? 'allure-report.zip' : ''
                     )
                 } else {
-                    echo 'EMAIL_TO is empty; email was not sent.'
+                    echo 'REPORT_EMAIL_TO is empty; report email was not sent.'
                 }
             }
 
             archiveArtifacts(
-                artifacts: 'playwright-report/**, allure-results/**, allure-report/**, allure-pdf-report/**, test-results/**',
+                artifacts: 'playwright-report/**, allure-results/**, allure-report/**, allure-pdf-report/**, allure-report.zip, test-results/**',
                 allowEmptyArchive: true
             )
         }
